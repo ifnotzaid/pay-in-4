@@ -1,0 +1,11 @@
+{
+  "name": "pay-in-4",
+  "version": "0.1.0",
+  "description": "Buy-now-pay-later installment plans with exact money math, late fees, refunds and idempotent payments",
+  "type": "module",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types src/main.ts",
+    "test": "node --experimental-strip-types --test \"test/**/*.test.ts\""
+  }
+}
