@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
 const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".jpg": "image/jpeg",
 };
 
 // Read once and kept in memory. Only files found here can be served, so "../" tricks go nowhere.
@@ -21,8 +21,10 @@ async function load(): Promise<Map<string, Buffer>> {
 }
 let files: Promise<Map<string, Buffer>> | undefined;
 
+export const pathOf = (req: IncomingMessage) => (req.url ?? "/").split("?")[0];
+
 export async function serveFile(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-  const path = new URL(req.url ?? "/", "http://local").pathname;
+  const path = pathOf(req);
   const name = path === "/" ? "/index.html" : path;
   const file = (await (files ??= load())).get(name);
   if (!file) return false;

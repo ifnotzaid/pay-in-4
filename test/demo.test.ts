@@ -75,6 +75,15 @@ test("moving the clock from two tabs runs each day's job once", async () => {
   assert.equal(state.notices.length, 4);
 });
 
+test("a payment that comes due behind a missed one is explained in the shopper's words", async () => {
+  const c = await app.visitor();
+  await c.post("/checkout", { customerId: "wren", productId: "mushroom" }, newKey());
+  await c.post("/demo/card", { card: "decline" });
+  const { body: state } = await c.post("/demo/clock", { days: 28 });
+  assert.equal(state.notices.find((x: { kind: string; installment: number }) => x.kind === "autopay" && x.installment === 2).message,
+    "Payment 3 of 16.00 USD was not charged, because an earlier payment is still open.");
+});
+
 test("visitors have their own clock and cannot see or pay each other's plans", async () => {
   const [a, b] = [await app.visitor(), await app.visitor()];
   const { body: plan } = await a.post("/checkout", { customerId: "wren", productId: "mushroom" }, newKey());

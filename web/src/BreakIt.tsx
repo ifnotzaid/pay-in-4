@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { call, load, newId, wait, type Answer, type PlanView, type RunReport, type State } from "./api.ts";
+import { CODE } from "./links.ts";
 import { dollars, money } from "./format.ts";
 import { Lamp } from "./Lamp.tsx";
 
@@ -11,7 +12,7 @@ const WAYS: Record<Id, { button: string; hint: string; why: string }> = {
   },
   tabs: {
     button: "Pay from two tabs", hint: "Two different payments at once",
-    why: "The keys are different, so the key cannot help. The first request locks the plan row, and the second one finds a payment already in progress.",
+    why: "The keys are different, so the key cannot help. The first request locks the plan row, and the second one is refused because a payment is already in progress.",
   },
   drop: {
     button: "Lose the connection", hint: "The browser hangs up, then retries",
@@ -35,12 +36,13 @@ function describe(a: Answer): { result: string; good: boolean } {
 
 // Reuse the last test order until all its payments are made.
 async function testOrder(): Promise<{ plan: PlanView; installment: number }> {
-  const { plans } = await load<State>("GET", "/demo/state");
-  const ready = (p: PlanView) => p.orderId === "Test order" && p.state === "active" && p.installments.some((i) => i.status === "due");
+  const { plans, pending } = await load<State>("GET", "/demo/state");
+  const ready = (p: PlanView) => p.orderId === "Test order" && p.state === "active"
+    && p.installments.some((i) => i.status === "due") && !pending.some((x) => x.planId === p.id);
   let plan = plans.find(ready);
   if (!plan) {
     const created = await call("POST", "/plans", { orderId: "Test order", amount: 4800, currency: "USD" }, { key: newId() });
-    if (created.status !== 201) throw new Error("Could not prepare the test order. Try again.");
+    if (created.status !== 201) throw new Error(created.body.error ?? "Could not prepare the test order. Try again");
     plan = created.body as PlanView;
   }
   return { plan, installment: plan.installments.find((i) => i.status === "due")!.index };
@@ -61,7 +63,9 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
     show();
 
     try {
+      const before = performance.now();
       await load("POST", "/demo/card", { card: "ok" });
+      const roundTrip = performance.now() - before;
       const { plan, installment } = await testOrder();
       const url = `/plans/${plan.id}/installments/${installment}/pay`;
 
@@ -85,7 +89,8 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
         if (way === "double") await Promise.all([send("A", key), send("B", key)]);
         if (way === "tabs") await Promise.all([send("A", key), send("B", newId())]);
         if (way === "drop") {
-          await send("A", key, AbortSignal.timeout(200));
+          // Hang up after the server got the request, but before the bank (350 ms) is done.
+          await send("A", key, AbortSignal.timeout(roundTrip + 120));
           await wait(500);
           await send("B", key);
         }
@@ -110,6 +115,11 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
   }
 
   const charges = current?.report?.charges ?? 0;
+  const headline = !current ? "" : busy ? `${WAYS[current.way].button}…`
+    : current.error ? `${current.error}.`
+    : charges === 0 ? "Nothing was charged. Try again."
+    : charges > 1 ? `Charged ${charges} times. That is a bug!`
+    : current.report?.pending ? "Charged once. Still waiting for the bank to confirm." : "Charged once.";
   const lit = charges > 0;
   return (
     <div className="break">
@@ -137,13 +147,12 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
         </div>
       </section>
 
-      <section className="result" aria-live="polite" aria-busy={busy}>
-        {!current && <p className="empty">Pick a button. The server log, the answers and the ledger will appear here.</p>}
+      <section className="result" aria-busy={busy}>
         {current && (
           <>
-            <h2>{busy ? `${WAYS[current.way].button}…` : current.error ?? (charges === 1 ? "Charged once." : `Charged ${charges} times. That is a bug!`)}</h2>
+            <h2>{headline}</h2>
             {current.done && charges === 1 && <p className="why">{WAYS[current.way].why}</p>}
-            <div className="evidence">
+            {!current.error && <div className="evidence">
               <div>
                 <h3>What the server did</h3>
                 <Log report={current.report} />
@@ -167,9 +176,20 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
                   </table>
                 ) : <p className="none">Nothing yet.</p>}
               </div>
-            </div>
+            </div>}
           </>
         )}
+      </section>
+      <p className="unseen" role="status">{busy ? "" : headline}</p>
+
+      <section className="how">
+        <h2>How one payment works</h2>
+        <ol>
+          <li><h3>Save the plan</h3><p>Lock the order. Save the idempotency key and a pending payment together.</p></li>
+          <li><h3>Ask the bank</h3><p>No lock is held while waiting. The bank gets a reference it handles only once.</p></li>
+          <li><h3>Save the result</h3><p>The payment, the ledger entries and the answer are saved together, or not at all.</p></li>
+        </ol>
+        <p>If anything breaks in between, the payment is still pending, and a job finishes it. <a href={`${CODE}/blob/main/docs/DESIGN.md`}>Read the one-page design</a></p>
       </section>
     </div>
   );

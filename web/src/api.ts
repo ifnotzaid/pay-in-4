@@ -44,11 +44,11 @@ export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 // One key per action. If the connection drops or the bank is slow, ask again with the same key.
-export async function moveMoney(path: string, body: unknown = {}): Promise<Answer> {
+export async function moveMoney(path: string, body: unknown = {}, onSlow?: () => void): Promise<Answer> {
   const key = newId();
   let last: Answer | null = null;
   for (let attempt = 0; attempt < 6; attempt++) {
-    if (attempt) await wait(700);
+    if (attempt) { onSlow?.(); await wait(700); }
     try {
       last = await call("POST", path, body, { key });
       if (last.status !== 202 && last.status < 500) return last;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { load, type Card, type State } from "./api.ts";
 import { BreakIt } from "./BreakIt.tsx";
 import { day, daysUntil } from "./format.ts";
+import { CODE } from "./links.ts";
 import { Lamp } from "./Lamp.tsx";
 import { Owner } from "./Owner.tsx";
 import { Payments } from "./Payments.tsx";
@@ -18,6 +19,21 @@ export function App() {
   const main = useRef<HTMLElement>(null);
 
   const refresh = useCallback(async () => setState(await load<State>("GET", "/demo/state")), []);
+
+  // Look again while the bank still owes us an answer, and when the visitor comes back to this tab.
+  useEffect(() => {
+    if (!state?.pending.length) return;
+    const timer = setTimeout(() => void refresh().catch(() => {}), 1000);
+    return () => clearTimeout(timer);
+  }, [state, refresh]);
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === "visible") void refresh().catch(() => {}); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
+  useEffect(() => {
+    document.title = page === "break" ? "Pay in 4: try to get charged twice" : `${PAGES.find(([id]) => id === page)![1]} | Pay in 4`;
+  }, [page]);
 
   useEffect(() => {
     load<State>("POST", "/demo/visitor").then(setState, (err) =>
@@ -41,7 +57,7 @@ export function App() {
         <nav aria-label="Pages">
           {PAGES.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={page === id ? "page" : undefined}>{name}</a>)}
         </nav>
-        <p className="fake">Demo shop. Fake money, no card needed.</p>
+        <p className="fake">Demo with fake money. <a href={CODE}>See the code</a></p>
       </header>
 
       <main ref={main} tabIndex={-1}>
@@ -89,7 +105,7 @@ function TimeMachine({ state, setState }: { state: State; setState: (s: State) =
     <section className="time" aria-label="Time machine">
       <div className="date">
         <strong>{day(state.today, true)}</strong>
-        <span>{state.daysAhead ? `${state.daysAhead} day${state.daysAhead > 1 ? "s" : ""} ahead` : "Today, for real"}</span>
+        <span>{state.daysAhead ? `${state.daysAhead} day${state.daysAhead > 1 ? "s" : ""} ahead` : "Today (UTC)"}</span>
       </div>
       <div className="jumps">
         <button disabled={busy} onClick={() => jump(1)}>+1 day</button>

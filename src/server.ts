@@ -8,7 +8,7 @@ import { HttpError } from "./errors.ts";
 import { RateLimit } from "./limit.ts";
 import { Payments, type Reply, type Request } from "./payments.ts";
 import { StateError } from "./plan.ts";
-import { serveFile } from "./static.ts";
+import { pathOf, serveFile } from "./static.ts";
 import { getPlan, listPlans, view } from "./store.ts";
 import { API_VISITOR, Visitors, type Visitor } from "./visitors.ts";
 
@@ -20,6 +20,7 @@ const MAX_ORDERS_PER_VISITOR = 100;
 type Body = Record<string, unknown>;
 
 async function readJson(req: IncomingMessage): Promise<Body> {
+  req.setEncoding("utf8");   // so a letter split between two packets stays one letter
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
@@ -81,7 +82,8 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
     if (req.method === "POST" && root === "plans" && parts.length === 1) {
       const body = await readJson(req);
       const { orderId, amount, currency } = body;
-      if (typeof orderId !== "string" || !orderId || orderId.length > 100) throw new HttpError(400, "orderId is required");
+      if (typeof orderId !== "string" || !orderId) throw new HttpError(400, "orderId is required");
+      if (orderId.length > 100 || /[\p{Cc}\p{Cs}]/u.test(orderId)) throw new HttpError(400, "orderId must be at most 100 normal characters");
       if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) throw new HttpError(400, "currency must be a 3-letter code");
       if (!Number.isSafeInteger(amount) || (amount as number) < 400 || (amount as number) > 100_000_000) {
         throw new HttpError(400, "amount must be an integer in minor units, at least 400");
@@ -146,7 +148,7 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
       }
       return { status: 200, body: await state(await visitors.catchUp(visitor.id)) };
     }
-    if (!visitor) throw new HttpError(401, "open the demo page first");
+    if (!visitor) throw new HttpError(401, "This demo has ended, or your browser blocks cookies. Reload the page to start a new one");
 
     if (req.method === "GET" && what === "state") return { status: 200, body: await state(visitor) };
     if (req.method === "GET" && what === "dashboard") {
@@ -170,14 +172,19 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
   const server = createServer(async (req, res) => {
     let reply: Reply = { status: 500, body: { error: "internal error" } };
     try {
-      const parts = new URL(req.url ?? "/", "http://local").pathname.split("/").filter(Boolean);
+      const parts = pathOf(req).split("/").filter(Boolean);
       if (req.method === "POST" && !limit.allow(req)) throw new HttpError(429, "Too many requests. Wait a minute and try again");
       if (parts[0] === "plans" || parts[0] === "checkout") reply = await api(req, parts);
       else if (parts[0] === "demo") reply = await demo(req, res, parts);
       else if (parts[0] === "health") { await pool.query("select 1"); reply = { status: 200, body: { ok: true } }; }
       else if ((req.method === "GET" || req.method === "HEAD") && await serveFile(req, res)) return;
+      else if (req.method === "GET" && req.headers.accept?.includes("text/html")) {
+        res.writeHead(302, { location: "/" }).end();   // a person followed an old or mistyped link
+        return;
+      }
       else throw new HttpError(404, "not found");
     } catch (err) {
+      if (req.destroyed && !req.complete) return;   // the browser left before sending everything
       if (err instanceof HttpError) reply = { status: err.status, body: { error: err.message } };
       else if (err instanceof StateError) reply = { status: 409, body: { error: err.message } };
       else if (err instanceof RangeError) reply = { status: 400, body: { error: err.message } };

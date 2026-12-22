@@ -22,9 +22,8 @@ export function Owner({ state }: { state: State }) {
     let live = true;
     const read = () => load<Dashboard>("GET", "/demo/dashboard").then((x) => { if (live) { setD(x); setError(""); } }, (e: Error) => { if (live) setError(e.message); });
     void read();
-    const timer = setInterval(read, 2000);
-    return () => { live = false; clearInterval(timer); };
-  }, [state]);
+    return () => { live = false; };
+  }, [state]);   // a new state means something moved
 
   if (!d) return <p className={error ? "problem" : "loading"}>{error || "Adding things up…"}</p>;
   const paid = d.sold - d.owed - d.refunded;

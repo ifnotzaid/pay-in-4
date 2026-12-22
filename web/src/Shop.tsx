@@ -43,11 +43,15 @@ export function Shop({ state, refresh }: { state: State; refresh: () => Promise<
   );
 }
 
+// Enter and Space on a button also send a click, at position 0,0. Those have detail 0.
+const isOutside = (e: { detail: number; clientX: number; clientY: number }, box: DOMRect) =>
+  e.detail > 0 && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+
 function Checkout({ product, customer, today, close, refresh }: {
   product: Product; customer: { id: string; name: string }; today: string; close: () => void; refresh: () => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [done, setDone] = useState(false);
@@ -57,18 +61,20 @@ function Checkout({ product, customer, today, close, refresh }: {
   const { installments } = newPlan("preview", product.name, product.price, "USD", today);
 
   async function pay() {
-    setBusy(true); setError(""); setRules(null);
+    setBusy("Paying…"); setError(""); setRules(null);
     try {
-      const { status, body } = await moveMoney("/checkout", { customerId: customer.id, productId: product.id });
+      const { status, body } = await moveMoney("/checkout", { customerId: customer.id, productId: product.id },
+        () => setBusy("Waiting for the bank…"));
       if (status === 201) { setDone(true); await refresh(); }
       else if (status === 403) setRules(body.decision.rules);
       else setError(body.error ?? body.message);
     } catch (err) { setError((err as Error).message); }
-    setBusy(false);
+    setBusy("");
   }
 
   return (
-    <dialog ref={dialog} className="checkout" onClose={close} aria-labelledby="checkout-title">
+    <dialog ref={dialog} className="checkout" onClose={close}
+      onClick={(e) => { if (isOutside(e, e.currentTarget.getBoundingClientRect())) e.currentTarget.close(); }} aria-labelledby="checkout-title">
       <button className="x" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
       <Lamp kind={product.id} quarters={[done ? "on" : "off", "off", "off", "off"]} />
       <div>
@@ -91,7 +97,7 @@ function Checkout({ product, customer, today, close, refresh }: {
         </div>
         {done ? <a className="button" href="#payments">See my payments</a>
           : rules ? <button className="button" onClick={() => dialog.current?.close()}>Back to the lamps</button>
-          : <button className="button" disabled={busy} onClick={pay}>{busy ? "Paying…" : `Pay ${money(installments[0].amount)} as ${customer.name}`}</button>}
+          : <button className="button" disabled={busy !== ""} onClick={pay}>{busy || `Pay ${money(installments[0].amount)} as ${customer.name}`}</button>}
       </div>
     </dialog>
   );

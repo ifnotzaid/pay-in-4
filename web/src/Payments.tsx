@@ -41,22 +41,25 @@ export function Payments({ state, refresh }: { state: State; refresh: () => Prom
 }
 
 function Order({ plan, state, refresh }: { plan: PlanView; state: State; refresh: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [refundText, setRefundText] = useState("");
   const rows = plan.installments.map((i) => ({ ...i, ...statusOf(i, state.today) }));
   const next = plan.state === "active" ? rows.find((i) => i.status === "due") : undefined;
+  const waiting = state.pending.filter((p) => p.planId === plan.id);
+  const waitingFor = waiting.find((p) => p.kind === "charge")?.installment;
+  const fees = rows.reduce((sum, i) => sum + i.lateFeeToday, 0);
   const refundable = plan.total - plan.refundedTotal;
   const customer = state.customers.find((c) => c.id === plan.customerId)?.name;
 
   async function send(path: string, body: unknown, done: (body: any) => string) {
-    setBusy(true); setMessage(null);
+    setBusy("Working…"); setMessage(null);
     try {
-      const answer = await moveMoney(`/plans/${plan.id}/${path}`, body);
+      const answer = await moveMoney(`/plans/${plan.id}/${path}`, body, () => setBusy("Waiting for the bank…"));
       setMessage(answer.status < 300 && answer.status !== 202 ? { text: done(answer.body) } : { text: answer.body.error ?? answer.body.message, bad: true });
       await refresh();
     } catch (err) { setMessage({ text: (err as Error).message, bad: true }); }
-    setBusy(false);
+    setBusy("");
   }
 
   function refund(e: React.FormEvent) {
@@ -77,31 +80,32 @@ function Order({ plan, state, refresh }: { plan: PlanView; state: State; refresh
         title={`${rows.filter((r) => r.quarter === "on").length} of 4 payments made`} />
       <div>
         <h2>{plan.orderId}</h2>
-        <p className="sub">{money(plan.total)}{customer ? `, bought by ${customer}` : ""}. {plan.outstanding ? `${money(plan.outstanding)} left to pay.` : "Nothing left to pay."}
+        <p className="sub">{money(plan.total)}{customer ? `, bought by ${customer}` : ""}. {plan.outstanding ? `${money(plan.outstanding + fees)} left to pay${fees ? `, with ${money(fees)} in late fees` : ""}.` : "Nothing left to pay."}
           {plan.refundedTotal > 0 && ` ${money(plan.refundedTotal)} refunded.`}</p>
         <ol className="schedule">
-          {rows.map((i) => <li key={i.index} className={i.quarter}><span>{i.text}</span><b>{money(i.status === "paid" ? i.paidAmount : i.amount + i.lateFeeToday)}</b></li>)}
+          {rows.map((i) => <li key={i.index} className={i.quarter}><span>{i.index === waitingFor ? "Waiting for the bank to answer" : i.text}</span><b>{money(i.status === "paid" ? i.paidAmount : i.amount + i.lateFeeToday)}</b></li>)}
         </ol>
         <div className="actions">
-          {next && (
-            <button className="button" disabled={busy}
+          {next && waitingFor === undefined && (
+            <button className="button" disabled={busy !== ""}
               onClick={() => send(`installments/${next.index}/pay`, {}, (r) => `Paid ${money(r.installment.paidAmount)}.`)}>
-              {busy ? "Working…" : `Pay ${money(next.amount + next.lateFeeToday)} now`}
+              {busy || `Pay ${money(next.amount + next.lateFeeToday)} now`}
             </button>
           )}
-          {plan.state === "active" && refundable > 0 && (
+          {plan.state === "active" && refundable > 0 && waitingFor === undefined && (
             <details>
               <summary>Refund</summary>
               <form onSubmit={refund}>
                 <label>Amount in dollars, up to {money(refundable)}
                   <input inputMode="decimal" autoComplete="off" value={refundText} onChange={(e) => setRefundText(e.target.value)} />
                 </label>
-                <button disabled={busy}>Send refund</button>
+                <button disabled={busy !== ""}>Send refund</button>
                 <button type="button" className="quiet" onClick={() => setRefundText((refundable / 100).toFixed(2))}>All of it</button>
               </form>
             </details>
           )}
         </div>
+        {waiting.some((p) => p.kind === "refund") && <p className="sub">The bank has not confirmed the refund yet. Checking again.</p>}
         <p role="status" className={message?.bad ? "problem" : "good"}>{message?.text}</p>
       </div>
     </article>

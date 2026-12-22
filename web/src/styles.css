@@ -1,9 +1,10 @@
 :root {
   --night: #0d2b25; --night-2: #143b33; --night-line: #2f5a50; --night-text: #dcebdc; --night-soft: #a3c2b3;
   --wall: #dfe9d3; --paper: #f6f9f0; --ink: #12352d; --soft: #4a665b; --line: #b9cbb0;
-  --glow: #ffd15c; --red: #c8341d; --lamp-red: #e2452b; --pink: #f4bcc6; --go: #17694c;
+  --glow: #ffd15c; --red: #b52d18; --lamp-red: #e2452b; --pink: #f4bcc6; --go: #17694c;
   --paid: #17805a; --owed: #c98a00; --refunded: #b8457a;
   --display: "Anybody Variable", "Arial Black", sans-serif;
+  --side: max(clamp(1rem, 4vw, 3rem), calc((100% - 84rem) / 2 + 3rem));
   color: var(--ink); background: var(--wall);
   font: 1rem/1.5 "Instrument Sans Variable", system-ui, sans-serif;
 }
@@ -28,7 +29,7 @@ main:focus { outline: none; }
 
 /* frame */
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem clamp(1rem, 4vw, 3rem); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--side); }
 .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
 .brand .lamp { width: 2rem; }
 .brand span { font-weight: 800; font-stretch: 110%; }
@@ -37,6 +38,7 @@ main:focus { outline: none; }
 .top nav a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .top nav a[aria-current] { background: var(--ink); color: var(--paper); }
 .fake { margin-left: auto; font-size: 0.9rem; }
+.fake a, .how a { display: inline-block; padding-block: 0.35rem; }
 main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem; width: 100%; max-width: 84rem; margin: 0 auto; }
 .lead { font-size: 1.15rem; max-width: 38rem; margin-top: 0.9rem; }
 .sub, .none, .note { color: var(--soft); }
@@ -45,7 +47,7 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .good { color: var(--go); font-weight: 600; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem; margin-top: 2rem; align-items: start; }
 .button { display: inline-block; padding: 0.75rem 1.25rem; border: 0; border-radius: 0.7rem; background: var(--red); color: #fff; font-weight: 650; text-decoration: none; }
-.button:hover:not(:disabled) { background: #a92a16; }
+.button:hover:not(:disabled) { background: #932311; }
 
 /* lamps */
 .lamp { display: block; width: 100%; height: auto; overflow: visible; }
@@ -77,8 +79,14 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .score dd { font: 850 clamp(3.2rem, 2rem + 4vw, 5.5rem)/0.95 var(--display); font-stretch: 125%; }
 .score dt { color: var(--night-soft); }
 .score.lit .charges dd { color: var(--glow); }
-.result { margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--night-line); min-height: 16rem; }
-.result .empty, .result .none { color: var(--night-soft); margin-top: 0; }
+.result:not(:empty) { margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--night-line); min-height: 16rem; }
+.result .none { color: var(--night-soft); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.how { margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--night-line); }
+.how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2.5rem; margin: 1.1rem 0 1.4rem; counter-reset: step; }
+.how li { counter-increment: step; }
+.how h3::before { content: counter(step) ". "; color: var(--glow); }
+.how li p { margin-top: 0.35rem; color: var(--night-soft); }
 .why { margin-top: 0.6rem; font-size: 1.1rem; max-width: 48rem; }
 .evidence { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem clamp(1.5rem, 5vw, 5rem); margin-top: 1.5rem; }
 .evidence h3 { margin-bottom: 0.6rem; }
@@ -172,7 +180,7 @@ i.paid { background: var(--paid); } i.owed { background: var(--owed); } i.refund
 .ledger li li b { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* time machine */
-.time { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.7rem clamp(1rem, 4vw, 3rem) max(0.7rem, env(safe-area-inset-bottom)); background: var(--ink); color: var(--night-text); --focus: var(--glow); }
+.time { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.7rem var(--side) max(0.7rem, env(safe-area-inset-bottom)); background: var(--ink); color: var(--night-text); --focus: var(--glow); }
 .date strong { display: block; line-height: 1.2; }
 .date span { font-size: 0.88rem; color: var(--night-soft); }
 .jumps { display: flex; gap: 0.5rem; }
@@ -190,6 +198,7 @@ i.paid { background: var(--paid); } i.owed { background: var(--owed); } i.refund
   .totals { grid-template-columns: repeat(3, auto); }
 }
 @media (max-width: 40rem) {
+  .how ol { grid-template-columns: 1fr; }
   .top { padding-block: 0.6rem; }
   .fake { flex-basis: 100%; order: 2; font-size: 0.85rem; }
   .top nav { order: 3; flex-basis: 100%; justify-content: space-between; margin-inline: -0.4rem; }
@@ -212,16 +221,18 @@ i.paid { background: var(--paid); } i.owed { background: var(--owed); } i.refund
   .order { grid-template-columns: 5rem 1fr; gap: 1rem; padding: 1rem; }
   .totals { grid-template-columns: 1fr 1fr; }
   .totals dd { font-size: 1.35rem; }
-  .time { gap: 0.5rem; }
+  .time { gap: 0.5rem 0.6rem; }
   .date { flex: 1 1 7rem; }
-  .jumps { order: 3; flex: 1; }
+  .jumps { order: 3; flex: 1; gap: 0.35rem; }
   .time button.quiet { order: 4; padding-inline: 0; }
-  .jumps { flex: 1; }
   .jumps button { flex: 1; }
   .card-choice span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .time select { max-width: 10.5rem; }
-  .time button { padding: 0.6rem 0.4rem; font-size: 0.93rem; }
+  .time button { padding: 0.65rem 0.25rem; font-size: 0.85rem; white-space: nowrap; }
   .said { order: 5; }
+}
+@media (max-width: 23rem) {
+  .top nav a { padding-inline: 0.3rem; font-size: 0.85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

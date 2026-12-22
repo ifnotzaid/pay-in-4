@@ -1,3 +1,4 @@
+import net from "node:net";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { removeOldVisitors } from "../src/cleanup.ts";
@@ -48,4 +49,37 @@ test("too many POST requests in a minute are refused, reading still works", asyn
     assert.deepEqual(statuses, [200, 200, 200, 429, 429]);
     assert.equal((await c.get("/demo/state")).status, 200);
   } finally { await limited.stop(); }
+});
+
+// Send bytes by hand, one packet at a time.
+function sendRaw(packets: (string | Buffer)[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const { port, hostname } = new URL(app.base);
+    let answer = "";
+    const socket = net.connect(Number(port), hostname, async () => {
+      for (const p of packets) { socket.write(p); await new Promise((r) => setTimeout(r, 30)); }
+    });
+    socket.on("data", (d) => { answer += d; });
+    socket.on("end", () => resolve(answer)).on("error", reject);
+  });
+}
+
+test("strange requests get a clear answer, not a crash", async () => {
+  const c = await app.visitor();
+  for (const [i, orderId] of ["a\u0000b", "\ud800", "x".repeat(101)].entries()) {
+    assert.equal((await c.post("/plans", { orderId, amount: 1000, currency: "USD" }, `strange-${i}-key`)).status, 400);
+  }
+  assert.match(await sendRaw(["GET // HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"]), /^HTTP\/1.1 404/);
+  const page = await fetch(`${app.base}/old-link`, { headers: { accept: "text/html" }, redirect: "manual" });
+  assert.deepEqual([page.status, page.headers.get("location")], [302, "/"]);
+});
+
+test("a letter split between two network packets is not damaged", async () => {
+  const body = Buffer.from(JSON.stringify({ orderId: "Şık", amount: 1000, currency: "USD" }));
+  const middle = body.indexOf(0xc5) + 1;   // Ş is two bytes, c5 9e
+  const answer = await sendRaw([
+    `POST /plans HTTP/1.1\r\nHost: x\r\nConnection: close\r\nIdempotency-Key: split-letter\r\nContent-Length: ${body.length}\r\n\r\n`,
+    body.subarray(0, middle), body.subarray(middle),
+  ]);
+  assert.match(answer, /"orderId":"Şık"/);
 });

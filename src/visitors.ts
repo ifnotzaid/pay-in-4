@@ -82,7 +82,9 @@ export class Visitors {
       if (status === 202) return `${name} was sent to the bank, but it has not answered yet.`;
       return `${name} failed: the bank declined the card. Pay within ${GRACE_DAYS} days to avoid a late fee.`;
     } catch (err) {
-      if (err instanceof StateError) return `${name} was not charged: ${err.message}.`;
+      if (err instanceof StateError || err instanceof HttpError) {
+        return `${name} was not charged, because an earlier payment is still open.`;
+      }
       throw err;
     }
   }
