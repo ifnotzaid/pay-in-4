@@ -20,7 +20,8 @@ export function App() {
   const refresh = useCallback(async () => setState(await load<State>("GET", "/demo/state")), []);
 
   useEffect(() => {
-    load<State>("POST", "/demo/visitor").then(setState, () => setError("The demo server is not answering. Reload the page in a moment."));
+    load<State>("POST", "/demo/visitor").then(setState, (err) =>
+      setError(err instanceof TypeError ? "The demo server is not answering. Reload the page in a moment." : `${err.message}.`));
     const onHash = () => {
       setPage(pageFromUrl());
       window.scrollTo(0, 0);
