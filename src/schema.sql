@@ -8,6 +8,8 @@ create table if not exists visitors (
   created_at  timestamptz not null default now()
 );
 
+alter table visitors add column if not exists last_seen timestamptz not null default now();
+
 create table if not exists plans (
   id             uuid primary key,
   visitor_id     uuid not null references visitors(id),
@@ -97,6 +99,8 @@ end $$;
 
 create or replace function ledger_is_append_only() returns trigger language plpgsql as $$
 begin
+  -- One exception: cleanup.ts removes a demo visitor who left, with all of their data.
+  if tg_op = 'DELETE' and current_setting('demo.removing_visitors', true) = 'on' then return null; end if;
   raise exception 'the ledger is append-only';
 end $$;
 

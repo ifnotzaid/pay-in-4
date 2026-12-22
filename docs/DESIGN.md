@@ -41,7 +41,7 @@ Every money movement is one ledger transaction whose entries add up to zero. Deb
 | Refund decided | owed to shop +refund, shopper owes -(unpaid part), refunds to send -(paid part) |
 | Refund sent by the bank | refunds to send +amount, cash -amount |
 
-PostgreSQL enforces it: a trigger rejects a transaction that does not add up to zero, and another one rejects UPDATE and DELETE.
+PostgreSQL enforces it: a trigger rejects a transaction that does not add up to zero, and another one rejects UPDATE and DELETE. The only exception is deleting a demo visitor who left, together with everything that belongs to them.
 
 ## Demo visitors and time
 

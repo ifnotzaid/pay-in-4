@@ -5,6 +5,7 @@ import { CUSTOMERS, PRODUCTS, SHOP_CURRENCY } from "./catalog.ts";
 import { dashboard, recentLedger } from "./dashboard.ts";
 import type { Pool } from "./db.ts";
 import { HttpError } from "./errors.ts";
+import { RateLimit } from "./limit.ts";
 import { Payments, type Reply, type Request } from "./payments.ts";
 import { StateError } from "./plan.ts";
 import { serveFile } from "./static.ts";
@@ -12,7 +13,9 @@ import { getPlan, listPlans, view } from "./store.ts";
 import { API_VISITOR, Visitors, type Visitor } from "./visitors.ts";
 
 export interface App { server: Server; payments: Payments; visitors: Visitors }
-export interface Options { pool: Pool; bank?: Bank; today?: () => string }
+export interface Options { pool: Pool; bank?: Bank; today?: () => string; limit?: RateLimit }
+
+const MAX_ORDERS_PER_VISITOR = 100;
 
 type Body = Record<string, unknown>;
 
@@ -45,7 +48,7 @@ function moneyRequest(req: IncomingMessage, visitor: Visitor, body: Body): Reque
   };
 }
 
-export async function createApp({ pool, bank = new FakeBank(pool), today = () => new Date().toISOString().slice(0, 10) }: Options): Promise<App> {
+export async function createApp({ pool, bank = new FakeBank(pool), today = () => new Date().toISOString().slice(0, 10), limit = new RateLimit() }: Options): Promise<App> {
   const payments = new Payments(pool, bank);
   const visitors = new Visitors(pool, payments, today);
   await visitors.create(API_VISITOR);
@@ -59,6 +62,11 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
   async function api(req: IncomingMessage, parts: string[]): Promise<Reply> {
     const visitor = await currentVisitor(req) ?? (await visitors.find(API_VISITOR))!;
     const [root, id, action, index, verb] = parts;
+
+    if (req.method === "POST" && parts.length === 1 && visitor.id !== API_VISITOR) {
+      const { rows } = await pool.query("select count(*) as n from plans where visitor_id = $1", [visitor.id]);
+      if (rows[0].n >= MAX_ORDERS_PER_VISITOR) throw new HttpError(429, "This demo has too many orders. Press Reset in the shop to start over");
+    }
 
     if (req.method === "POST" && root === "checkout" && parts.length === 1) {
       const body = await readJson(req);
@@ -163,6 +171,7 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
     let reply: Reply = { status: 500, body: { error: "internal error" } };
     try {
       const parts = new URL(req.url ?? "/", "http://local").pathname.split("/").filter(Boolean);
+      if (req.method === "POST" && !limit.allow(req)) throw new HttpError(429, "Too many requests. Wait a minute and try again");
       if (parts[0] === "plans" || parts[0] === "checkout") reply = await api(req, parts);
       else if (parts[0] === "demo") reply = await demo(req, res, parts);
       else if (parts[0] === "health") { await pool.query("select 1"); reply = { status: 200, body: { ok: true } }; }

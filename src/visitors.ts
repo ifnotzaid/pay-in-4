@@ -51,7 +51,7 @@ export class Visitors {
   async catchUp(id: string): Promise<Visitor> {
     const v = (await this.find(id))!;
     for (let day = addDays(v.lastJobDay, 1); day <= v.today; day = addDays(day, 1)) await this.dailyJob(v, day);
-    await this.pool.query("update visitors set last_job_day = greatest(last_job_day, $2) where id = $1", [id, v.today]);
+    await this.pool.query("update visitors set last_job_day = greatest(last_job_day, $2), last_seen = now() where id = $1", [id, v.today]);
     return v;
   }
 

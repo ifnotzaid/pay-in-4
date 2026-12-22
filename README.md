@@ -74,7 +74,7 @@ docker compose up -d --wait db
 npm test
 ```
 
-37 tests with `node:test`. The API tests send real HTTP requests to a real PostgreSQL, in a new database for each test file. They cover 10 identical payments at once, 10 different payments at once, lost bank answers, a failure in the middle of saving, refunds racing payments, and a random mix of 60 actions after which orders, ledger and bank must agree.
+40 tests with `node:test`. The API tests send real HTTP requests to a real PostgreSQL, in a new database for each test file. They cover 10 identical payments at once, 10 different payments at once, lost bank answers, a failure in the middle of saving, refunds racing payments, and a random mix of 60 actions after which orders, ledger and bank must agree.
 
 To work on the page, run `npm start` and `npm run dev:web` next to each other.
 
@@ -86,5 +86,5 @@ To work on the page, run `npm start` and `npm run dev:web` next to each other.
 - If the bank has not answered, other payments and refunds for that order wait.
 - The late fee is worked out when a payment is made, so an unpaid fee is shown to the shopper but is not in the ledger yet.
 - The database schema is one file applied at startup. Changing existing tables would need a migration tool.
-- There is no login. A visitor is a random id in a cookie, and old demo data is not cleaned up.
+- There is no login. A visitor is a random id in a cookie. Demo data is deleted after a week without a visit, and data from plain API calls every week.
 - The approval rules are examples, not a real credit check.

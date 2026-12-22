@@ -4,6 +4,7 @@ import pg from "pg";
 import type { Bank, BankAnswer, Transfer } from "../src/bank.ts";
 import { FakeBank } from "../src/bank.ts";
 import { connect, migrate } from "../src/db.ts";
+import { RateLimit } from "../src/limit.ts";
 import { createApp } from "../src/server.ts";
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:local-demo-only@127.0.0.1:5433/postgres";
@@ -40,11 +41,11 @@ export class BankWithHook implements Bank {
   }
 }
 
-export async function startApp(options: { day?: string } = {}) {
+export async function startApp(options: { day?: string; limit?: RateLimit } = {}) {
   const db = await testDatabase();
   const clock = { day: options.day ?? "2026-12-10" };
   const bank = new BankWithHook(new FakeBank(db.pool, { delay: 30, patience: 120 }));
-  const app = await createApp({ pool: db.pool, bank, today: () => clock.day });
+  const app = await createApp({ pool: db.pool, bank, today: () => clock.day, limit: options.limit ?? new RateLimit(Infinity, Infinity) });
   await new Promise<void>((resolve) => app.server.listen(0, resolve));
   const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
 
