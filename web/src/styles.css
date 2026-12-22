@@ -75,6 +75,7 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .score .lamp { max-width: 17rem; justify-self: end; transition: filter 0.45s ease; }
 .score.lit .lamp { filter: drop-shadow(0 0 38px #ffd15c88); }
 .score dl { display: grid; gap: 0.75rem; }
+.score { scroll-margin-top: 1.25rem; }
 .score dl div { display: flex; flex-direction: column-reverse; }
 .score dd { font: 850 clamp(3.2rem, 2rem + 4vw, 5.5rem)/0.95 var(--display); font-stretch: 125%; }
 .score dt { color: var(--night-soft); }
@@ -144,7 +145,7 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 summary { padding: 0.6rem 0; font-weight: 600; }
 .actions form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
 .actions form label { flex: 1 1 14rem; font-size: 0.95rem; }
-.actions form input { display: block; width: 100%; margin-top: 0.25rem; padding: 0.6rem 0.7rem; border: 1.5px solid var(--soft); border-radius: 0.6rem; background: #fff; }
+.actions form input { display: block; font-size: 1rem; width: 100%; margin-top: 0.25rem; padding: 0.6rem 0.7rem; border: 1.5px solid var(--soft); border-radius: 0.6rem; background: #fff; }
 .actions form button, .time button { padding: 0.65rem 0.95rem; border: 1.5px solid currentColor; border-radius: 0.6rem; background: none; font-weight: 600; white-space: nowrap; }
 .actions form button.quiet, .time button.quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
 .notices li { padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
@@ -230,6 +231,9 @@ i.paid { background: var(--paid); } i.owed { background: var(--owed); } i.refund
   .time select { max-width: 10.5rem; }
   .time button { padding: 0.65rem 0.25rem; font-size: 0.85rem; white-space: nowrap; }
   .said { order: 5; }
+}
+@media (max-height: 28rem) {
+  .time { position: static; }
 }
 @media (max-width: 23rem) {
   .top nav a { padding-inline: 0.3rem; font-size: 0.85rem; }

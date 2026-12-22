@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { call, load, newId, wait, type Answer, type PlanView, type RunReport, type State } from "./api.ts";
 import { CODE } from "./links.ts";
 import { dollars, money } from "./format.ts";
@@ -50,6 +50,7 @@ async function testOrder(): Promise<{ plan: PlanView; installment: number }> {
 
 export function BreakIt({ state, refresh }: { state: State; refresh: () => Promise<void> }) {
   const [current, setCurrent] = useState<Run | null>(null);
+  const score = useRef<HTMLDivElement>(null);
   const busy = current !== null && !current.done;
 
   async function start(way: Id) {
@@ -60,6 +61,11 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
     let done = false;
     let error: string | undefined;
     const show = () => setCurrent({ way, sent: [...sent], report, done, error });
+    // On a phone the numbers sit below the buttons, often off the screen. Bring them up so the tap shows something.
+    if (score.current && score.current.getBoundingClientRect().bottom > window.innerHeight - 100) {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      score.current.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    }
     show();
 
     try {
@@ -138,7 +144,7 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
             ))}
           </div>
         </div>
-        <div className={lit ? "score lit" : "score"}>
+        <div ref={score} className={lit ? "score lit" : "score"}>
           <Lamp kind="mushroom" quarters={Array(4).fill(lit ? "on" : "off")} />
           <dl>
             <div><dt>{current?.sent.length === 1 ? "request sent" : "requests sent"}</dt><dd>{current?.sent.length ?? 0}</dd></div>

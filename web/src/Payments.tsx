@@ -64,8 +64,9 @@ function Order({ plan, state, refresh }: { plan: PlanView; state: State; refresh
 
   function refund(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^\d+(\.\d{1,2})?$/.test(refundText.trim())) return setMessage({ text: "Type an amount like 12.50.", bad: true });
-    const [whole, cents = ""] = refundText.trim().split(".");
+    const typed = refundText.trim().replace(",", ".");   // many phone keyboards only have a comma
+    if (!/^\d+(\.\d{1,2})?$/.test(typed)) return setMessage({ text: "Type an amount like 12.50.", bad: true });
+    const [whole, cents = ""] = typed.split(".");
     const amount = Number(whole) * 100 + Number(cents.padEnd(2, "0"));   // no float math with money
     if (amount < 1 || amount > refundable) return setMessage({ text: `Type an amount between $0.01 and ${money(refundable)}.`, bad: true });
     void send("refunds", { amount }, (r) => {
