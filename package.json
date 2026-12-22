@@ -1,11 +1,33 @@
 {
   "name": "pay-in-4",
-  "version": "0.1.0",
-  "description": "Buy-now-pay-later installment plans with exact money math, late fees, refunds and idempotent payments",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A small buy-now-pay-later demo with fake money that charges once, even when things break",
   "type": "module",
-  "engines": { "node": ">=22.6" },
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "start": "node --experimental-strip-types src/main.ts",
+    "dev:web": "vite web",
+    "build": "vite build web",
+    "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   }
 }

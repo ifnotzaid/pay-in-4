@@ -37,12 +37,12 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
-// first installment is paid at checkout
-export function createPlan(id: string, orderId: string, total: number, currency: string, checkoutDate: string): Plan {
+// a plan where nothing is paid yet
+export function newPlan(id: string, orderId: string, total: number, currency: string, checkoutDate: string): Plan {
   assertMinor(total, "total");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(checkoutDate)) throw new RangeError("checkoutDate must be YYYY-MM-DD");
   const amounts = split(total, INSTALLMENTS);
-  const plan: Plan = {
+  return {
     id, orderId, currency, total, refundedTotal: 0,
     installments: amounts.map((amount, index) => ({
       index,
@@ -50,6 +50,11 @@ export function createPlan(id: string, orderId: string, total: number, currency:
       amount, lateFee: 0, paidAmount: 0, paidOn: null, status: "due" as Status,
     })),
   };
+}
+
+// first installment is paid at checkout
+export function createPlan(id: string, orderId: string, total: number, currency: string, checkoutDate: string): Plan {
+  const plan = newPlan(id, orderId, total, currency, checkoutDate);
   pay(plan, 0, checkoutDate);
   return plan;
 }

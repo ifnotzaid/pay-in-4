@@ -1,17 +1,14 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import type { AddressInfo } from "node:net";
-import { createApp } from "../src/server.ts";
+import { startApp } from "./helpers.ts";
 
-let day = "2026-12-10";
-const app = createApp(() => day);
+let app: Awaited<ReturnType<typeof startApp>>;
 let base = "";
 
-before(async () => {
-  await new Promise<void>((resolve) => app.server.listen(0, resolve));
-  base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
-});
-after(() => app.server.close());
+before(async () => { app = await startApp(); base = app.base; });
+after(() => app.stop());
+
+const countPlans = async () => (await app.pool.query("select count(*) as n from plans")).rows[0].n;
 
 async function post(path: string, body: unknown, key?: string) {
   const res = await fetch(base + path, {
@@ -28,7 +25,7 @@ test("create, pay, refund through the API", async () => {
   assert.equal(created.body.outstanding, 9749);
   const id = created.body.id;
 
-  day = "2026-12-24";
+  app.clock.day = "2026-12-24";
   const paid = await post(`/plans/${id}/installments/1/pay`, {}, "key-pay-1");
   assert.equal(paid.status, 200);
   assert.equal(paid.body.outstanding, 6499);
@@ -42,11 +39,11 @@ test("create, pay, refund through the API", async () => {
 });
 
 test("retrying with the same Idempotency-Key does not create a second plan", async () => {
-  const before = app.plans.size;
+  const before = await countPlans();
   const a = await post("/plans", { orderId: "B-1", amount: 4000, currency: "TRY" }, "key-retry-123");
   const b = await post("/plans", { orderId: "B-1", amount: 4000, currency: "TRY" }, "key-retry-123");
   assert.equal(a.body.id, b.body.id);
-  assert.equal(app.plans.size, before + 1);
+  assert.equal(await countPlans(), before + 1);
 });
 
 test("same key with a different body is rejected", async () => {
