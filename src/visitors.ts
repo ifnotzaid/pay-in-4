@@ -64,7 +64,7 @@ export class Visitors {
 
     await Promise.all(rows.map(async (i) => {
       const money = format(i.amount, i.currency);
-      if (i.dueDate > day) return this.notify(v.id, i, "reminder", day, `Payment ${i.index + 1} of ${money} is due on ${i.dueDate}.`);
+      if (i.dueDate > day) return this.notify(v.id, i, "reminder", day, `Payment ${i.index + 1} of ${money} is due in ${REMIND_DAYS_BEFORE} days.`);
       if (i.dueDate === day) return this.notify(v.id, i, "autopay", day, await this.autopay(v, i, day));
       const { installments } = await getPlan(this.pool, v.id, i.planId);
       const fee = lateFeeFor(installments[i.index], day);
