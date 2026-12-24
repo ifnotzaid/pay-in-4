@@ -4,7 +4,7 @@ import { CODE } from "./links.ts";
 import { dollars, money } from "./format.ts";
 import { Lamp } from "./Lamp.tsx";
 
-type Id = "double" | "tabs" | "drop" | "bank";
+type Id = "double" | "tabs" | "drop" | "bank" | "crash";
 const WAYS: Record<Id, { button: string; hint: string; why: string }> = {
   double: {
     button: "Double-click Pay", hint: "Same payment, sent twice at once",
@@ -21,6 +21,10 @@ const WAYS: Record<Id, { button: string; hint: string; why: string }> = {
   bank: {
     button: "Lose the bank's answer", hint: "The bank charges, we never hear back",
     why: "The server does not guess. It keeps the payment pending and asks again with the same bank reference. The bank recognizes it and does not charge again.",
+  },
+  crash: {
+    button: "Crash the server", hint: "The bank charges, then the server stops before saving it",
+    why: "The pending payment was saved before the bank was asked, so it survives the crash. A background job finds it and asks again with the same bank reference. To keep the demo running for other visitors, only this request is stopped, not the whole server.",
   },
 };
 const ACCOUNTS: Record<string, string> = { cash: "Cash", shopper_owes: "Shopper owes", late_fee_income: "Late fees" };
@@ -75,12 +79,12 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
       const { plan, installment } = await testOrder();
       const url = `/plans/${plan.id}/installments/${installment}/pay`;
 
-      const send = async (label: string, useKey: string, signal?: AbortSignal): Promise<number> => {
+      const send = async (label: string, useKey: string, extra: { signal?: AbortSignal; crash?: boolean } = {}): Promise<number> => {
         const line: Sent = { label, result: "waiting…", good: true };
         sent.push(line);
         show();
         try {
-          const answer = await call("POST", url, {}, { key: useKey, run, label, signal });
+          const answer = await call("POST", url, {}, { key: useKey, run, label, ...extra });
           Object.assign(line, describe(answer));
           return answer.status;
         } catch {
@@ -96,7 +100,7 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
         if (way === "tabs") await Promise.all([send("A", key), send("B", newId())]);
         if (way === "drop") {
           // Hang up after the server got the request, but before the bank (350 ms) is done.
-          await send("A", key, AbortSignal.timeout(roundTrip + 120));
+          await send("A", key, { signal: AbortSignal.timeout(roundTrip + 120) });
           await wait(500);
           await send("B", key);
         }
@@ -104,6 +108,13 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
           await load("POST", "/demo/card", { card: "lose_reply" });
           let status = await send("A", key);
           for (let i = 1; status === 202 && i < 6; i++) {
+            await wait(900);
+            status = await send(`A retry ${i}`, key);
+          }
+        }
+        if (way === "crash") {
+          let status = await send("A", key, { crash: true });
+          for (let i = 1; status !== 200 && i < 6; i++) {
             await wait(900);
             status = await send(`A retry ${i}`, key);
           }

@@ -131,6 +131,24 @@ test("crash after the bank charged: nothing half-saved, and two workers recover 
   assert.equal(await app.ledgerPayments(id), 2);
 });
 
+test("crash the server button: the browser gets no answer, then recovery and a retry charge nothing more", async () => {
+  const c = app.client();   // plain API calls, no cookie
+  const id = await newPlan(c);
+  const key = newKey();
+  const pay = (headers = {}) => fetch(`${app.base}/plans/${id}/installments/1/pay`, {
+    method: "POST", body: "{}", headers: { "content-type": "application/json", "idempotency-key": key, ...headers },
+  });
+  await assert.rejects(pay({ "x-demo-crash": "yes" }).then((r) => r.json()));
+  assert.equal(await app.chargesFor(id, 1), 1);          // the bank has the money
+  assert.equal(await app.ledgerPayments(id), 1);         // we saved nothing about it
+  assert.equal((await c.get(`/plans/${id}`)).body.installments[1].status, "due");
+
+  await app.recoverAll();
+  const retry = await pay();
+  assert.deepEqual([retry.status, retry.headers.get("idempotent-replay")], [200, "true"]);
+  assert.deepEqual([await app.chargesFor(id, 1), await app.ledgerPayments(id)], [1, 2]);
+});
+
 test("two full refunds at once: only one is accepted", async () => {
   const c = await app.visitor();
   const id = await newPlan(c);

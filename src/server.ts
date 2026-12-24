@@ -4,7 +4,7 @@ import { CARDS, FakeBank, timesCharged, type Bank, type Card } from "./bank.ts";
 import { CUSTOMERS, PRODUCTS, SHOP_CURRENCY } from "./catalog.ts";
 import { dashboard, recentLedger } from "./dashboard.ts";
 import type { Pool } from "./db.ts";
-import { HttpError } from "./errors.ts";
+import { HttpError, SimulatedCrash } from "./errors.ts";
 import { RateLimit } from "./limit.ts";
 import { Payments, type Reply, type Request } from "./payments.ts";
 import { StateError } from "./plan.ts";
@@ -45,7 +45,7 @@ function moneyRequest(req: IncomingMessage, visitor: Visitor, body: Body): Reque
   return {
     visitorId: visitor.id, day: visitor.today, card: visitor.card, key,
     fingerprint: createHash("sha256").update(`${req.method} ${req.url} ${JSON.stringify(body)}`).digest("hex"),
-    run: header(req, "x-demo-run", 64), label: header(req, "x-demo-request", 12),
+    run: header(req, "x-demo-run", 64), label: header(req, "x-demo-request", 12), crash: req.headers["x-demo-crash"] === "yes",
   };
 }
 
@@ -185,6 +185,13 @@ export async function createApp({ pool, bank = new FakeBank(pool), today = () =>
       else throw new HttpError(404, "not found");
     } catch (err) {
       if (req.destroyed && !req.complete) return;   // the browser left before sending everything
+      if (err instanceof SimulatedCrash) {
+        // Cut the connection in the middle of the answer. If we cut it before the answer starts, Chrome quietly
+        // sends the same POST again by itself. The key makes that safe, but the page could not show the crash.
+        res.writeHead(500, { "content-length": 1 }).flushHeaders();
+        res.socket?.end();
+        return;
+      }
       if (err instanceof HttpError) reply = { status: err.status, body: { error: err.message } };
       else if (err instanceof StateError) reply = { status: 409, body: { error: err.message } };
       else if (err instanceof RangeError) reply = { status: 400, body: { error: err.message } };

@@ -1,10 +1,14 @@
 # pay-in-4
 
-A small buy-now-pay-later shop with **fake money**. You can break the checkout on purpose (double-click, lose the connection, pay from two tabs, lose the bank's answer) and see that it still charges once.
+A small buy-now-pay-later shop with **fake money**. You can break the checkout on purpose (double-click, lose the connection, pay from two tabs, lose the bank's answer, crash the server) and see that it still charges once.
 
 **Try it: https://pay-in-4.onrender.com** (free hosting: after a quiet period the first visit can take about a minute)
 
-![The "Break it" page after the bank's answer got lost: 2 requests sent, 1 charge at the bank](docs/screenshot.jpg)
+[![Watch the 35-second demo video](docs/demo.jpg)](docs/demo.mp4)
+
+The screens in the video are recordings of this app.
+
+![The "Break it" page after a server crash: 2 requests sent, 1 charge at the bank](docs/screenshot.jpg)
 
 TypeScript, Node 22, PostgreSQL and React. The server's only runtime dependency is the PostgreSQL client (`pg`).
 
@@ -76,7 +80,7 @@ docker compose up -d --wait db
 npm test
 ```
 
-43 tests with `node:test`. The API tests send real HTTP requests to a real PostgreSQL, in a new database for each test file. They cover 10 identical payments at once, 10 different payments at once, lost bank answers, a failure in the middle of saving, refunds racing payments, and a random mix of 60 actions after which orders, ledger and bank must agree.
+44 tests with `node:test`. The API tests send real HTTP requests to a real PostgreSQL, in a new database for each test file. They cover 10 identical payments at once, 10 different payments at once, lost bank answers, a failure in the middle of saving, refunds racing payments, and a random mix of 60 actions after which orders, ledger and bank must agree.
 
 To work on the page, run `npm start` and `npm run dev:web` next to each other.
 
@@ -86,6 +90,7 @@ The live demo runs on Render's free plan, set up by [render.yaml](render.yaml): 
 
 ## Trade-offs and limits
 
+- "Crash the server" stops one request right after the bank charged, so other visitors are not affected. To crash all of it, run `docker kill pay-in-4-app-1` during a payment and start it again.
 - The bank is fake and runs inside the app. A real one would also send webhooks and settlement files.
 - "Charged once" depends on the bank handling each reference once. Large payment providers offer this, but it is their promise, not ours.
 - The background job checks the database every second. That is simple and survives restarts, but a busy system would want a queue.

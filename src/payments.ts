@@ -4,7 +4,7 @@ import { decide, type Decision } from "./approval.ts";
 import { NoAnswer, type Bank, type BankAnswer, type Card } from "./bank.ts";
 import { CUSTOMERS } from "./catalog.ts";
 import { transaction, type Client, type Pool } from "./db.ts";
-import { HttpError } from "./errors.ts";
+import { HttpError, SimulatedCrash } from "./errors.ts";
 import { book } from "./ledger.ts";
 import { format } from "./money.ts";
 import { GRACE_DAYS, addDays, newPlan, outstanding, pay, refund, StateError } from "./plan.ts";
@@ -18,6 +18,7 @@ export interface Request {
   fingerprint: string;    // hash of method + path + body
   run?: string;           // set by the "Break it" page
   label?: string;
+  crash?: boolean;        // "Break it" page: stop right after the bank charged
 }
 export interface Reply { status: number; body: unknown; repeated?: boolean }
 export interface Order { orderId: string; amount: number; currency: string; customerId?: string; productId?: string }
@@ -96,7 +97,7 @@ export class Payments {
 
     if (!started) return this.answerOfTwin(req);
     await this.trace(req, "database", "Row locked, rules checked. Saved together: idempotency key and pending payment.");
-    if (started.attemptId) await this.send(started.attemptId, req.label);
+    if (started.attemptId) await this.send(started.attemptId, req.label, req.crash);
     return started.reply ?? await this.savedReply(req) ?? PENDING;
   }
 
@@ -121,7 +122,7 @@ export class Payments {
 
   // ---- step 2: ask the bank, holding no locks ----
 
-  private async send(attemptId: string, label = "job"): Promise<void> {
+  private async send(attemptId: string, label = "job", crash = false): Promise<void> {
     const { rows: [a] } = await this.pool.query(
       `select a.id, a.visitor_id, a.kind, a.amount, a.card, a.run, p.currency
        from attempts a join plans p on p.id = a.plan_id where a.id = $1`, [attemptId]);
@@ -142,6 +143,11 @@ export class Payments {
     }
     await log("bank", answer.repeated ? `Reference ${ref} was already handled. Same answer as before, no new charge.`
       : answer.result === "done" ? `Reference ${ref} done.` : `Reference ${ref} declined.`);
+    if (crash) {
+      // Like a real crash, this leaves only the pending attempt behind. recover() finds it.
+      await log("server", "Crashed before saving the result. The bank has the money, and the browser gets no answer.");
+      throw new SimulatedCrash();
+    }
     try {
       if (await this.finish(attemptId, answer) && answer.result === "done") {
         await log("database", "Saved together: payment result, ledger entries, response for this key.");
@@ -220,8 +226,9 @@ export class Payments {
     const id = randomUUID();
     await db.query(
       `insert into attempts (id, visitor_id, plan_id, kind, installment, amount, day, card, run, next_try_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + interval '10 seconds')`,
-      [id, req.visitorId, planId, kind, installment, amount, req.day, req.card, req.run]);
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + interval '1 second' * $10)`,
+      // If this server dies, the job takes over after this many seconds. The crash demo should not take long.
+      [id, req.visitorId, planId, kind, installment, amount, req.day, req.card, req.run, req.crash ? 3 : 10]);
     return id;
   }
 

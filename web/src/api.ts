@@ -21,13 +21,14 @@ export interface RunReport { steps: Step[]; charges: number; pending: boolean; e
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Answer { status: number; repeated: boolean; body: any }
 
-interface Extra { key?: string; run?: string; label?: string; signal?: AbortSignal }
+interface Extra { key?: string; run?: string; label?: string; signal?: AbortSignal; crash?: boolean }
 
 export async function call(method: "GET" | "POST", path: string, body?: unknown, extra: Extra = {}): Promise<Answer> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (extra.key) headers["idempotency-key"] = extra.key;
   if (extra.run) headers["x-demo-run"] = extra.run;
   if (extra.label) headers["x-demo-request"] = extra.label;
+  if (extra.crash) headers["x-demo-crash"] = "yes";
   const res = await fetch(path, { method, headers, signal: extra.signal, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
   return { status: res.status, repeated: res.headers.get("idempotent-replay") === "true", body: await res.json() };
 }
