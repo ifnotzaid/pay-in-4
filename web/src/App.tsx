@@ -3,6 +3,7 @@ import { load, type Card, type State } from "./api.ts";
 import { BreakIt } from "./BreakIt.tsx";
 import { day, daysUntil } from "./format.ts";
 import { CODE } from "./links.ts";
+import { Film } from "./Film.tsx";
 import { Lamp } from "./Lamp.tsx";
 import { Owner } from "./Owner.tsx";
 import { Payments } from "./Payments.tsx";
@@ -59,6 +60,8 @@ export function App() {
         </nav>
         <p className="fake">Demo with fake money. <a href={CODE}>See the code</a></p>
       </header>
+
+      {page === "break" && <Film />}
 
       <main ref={main} tabIndex={-1}>
         {error && <p className="problem" role="alert">{error}</p>}

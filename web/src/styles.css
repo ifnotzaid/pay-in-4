@@ -28,7 +28,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 main:focus { outline: none; }
 
 /* frame */
-.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.app { min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--side); }
 .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
 .brand .lamp { width: 2rem; }
@@ -59,6 +59,7 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .quarter.gone { fill: #d3dccb; }
 
 /* break it: the night side */
+.page-break main { padding-top: 1rem; }
 .page-break { background: var(--night); color: var(--night-text); --focus: var(--glow); --red: #ff9a86; --go: #9fe0b8; }
 .page-break .quarter { fill: #2c5147; }
 .page-break .quarter.on { fill: var(--glow); }
@@ -84,6 +85,24 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .result:not(:empty) { margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--night-line); min-height: 16rem; }
 .result .none { color: var(--night-soft); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The video is as big as the first screen allows. Its edges melt into the page until someone points at it. */
+.film { position: relative; width: min(100%, (100svh - 9.5rem) * 16 / 9); min-width: min(100%, 40rem); margin: 0 auto; }
+.film video { display: block; width: 100%; height: auto; background: var(--night); cursor: pointer; }
+.screen { position: relative; }
+.screen::after {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; transition: opacity 0.7s ease;
+  background:
+    linear-gradient(to right, var(--night), transparent 7%, transparent 93%, var(--night)),
+    linear-gradient(to bottom, var(--night), transparent 14%, transparent 86%, var(--night)),
+    radial-gradient(ellipse at center, transparent 62%, var(--night) 96%);
+}
+.film:hover .screen::after, .film:has(:focus-visible) .screen::after, .loud .screen::after { opacity: 0; }
+.film-buttons { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.5rem; }
+.film-buttons button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--night-line); border-radius: 0.7rem; background: #0d2b25e6; color: var(--night-text); font-weight: 600; }
+.film-buttons button:last-child { padding-right: 1rem; }
+.film-buttons button:hover { background: var(--glow); border-color: var(--glow); color: var(--night); }
+.film-buttons svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
+.film-buttons .waves { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .how { margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--night-line); }
 .how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2.5rem; margin: 1.1rem 0 1.4rem; counter-reset: step; }
 .how li { counter-increment: step; }
@@ -201,6 +220,7 @@ i.paid { background: var(--paid); } i.owed { background: var(--owed); } i.refund
 }
 @media (max-width: 40rem) {
   .how ol { grid-template-columns: 1fr; }
+  .film-buttons { position: static; padding: 0.6rem 1rem 0; justify-content: flex-end; }
   .top { padding-block: 0.6rem; }
   .fake { flex-basis: 100%; order: 2; font-size: 0.85rem; }
   .top nav { order: 3; flex-basis: 100%; justify-content: space-between; margin-inline: -0.4rem; }
