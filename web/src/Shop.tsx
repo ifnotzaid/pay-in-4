@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { newPlan } from "../../src/plan.ts";
 import { moveMoney, type Product, type Rule, type State } from "./api.ts";
 import { day, dollars, money } from "./format.ts";
+import { Sign } from "./Brand.tsx";
 import { Lamp } from "./Lamp.tsx";
 
 export function Shop({ state, refresh }: { state: State; refresh: () => Promise<void> }) {
@@ -11,7 +12,7 @@ export function Shop({ state, refresh }: { state: State; refresh: () => Promise<
   return (
     <div className="shop">
       <h1>Lamps for people who are still up</h1>
-      <p className="lead">Take one home today and pay in 4, every two weeks. Each payment lights a quarter of your lamp.</p>
+      <p className="lead">A made-up lamp shop that takes Fourlight. Take one home today and pay in 4, every two weeks. Each payment lights a quarter of your lamp.</p>
 
       <fieldset className="shoppers">
         <legend>Shop as a made-up person</legend>
@@ -78,6 +79,7 @@ function Checkout({ product, customer, today, close, refresh }: {
       <button className="x" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
       <Lamp kind={product.id} quarters={[done ? "on" : "off", "off", "off", "off"]} />
       <div>
+        <p className="with"><Sign />Pay with <b>Fourlight</b></p>
         <h2 id="checkout-title">{done ? `${product.name} is yours` : `${product.name}, in 4 payments`}</h2>
         <ol className="schedule">
           {installments.map((i) => (

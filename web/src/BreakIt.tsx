@@ -144,7 +144,7 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
         <div className="pitch">
           <h1>Try to get charged twice</h1>
           <p className="lead">
-            This checkout splits a purchase into 4 payments, with fake money. Each button below sends real requests to a real
+            Fourlight splits a purchase into 4 payments, with fake money. Each button below sends real requests to a real
             server and PostgreSQL database, then shows what they did.
           </p>
           <div className="ways">

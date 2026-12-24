@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { load, type Card, type State } from "./api.ts";
+import { Sign } from "./Brand.tsx";
 import { BreakIt } from "./BreakIt.tsx";
 import { day, daysUntil } from "./format.ts";
 import { CODE } from "./links.ts";
 import { Film } from "./Film.tsx";
-import { Lamp } from "./Lamp.tsx";
 import { Owner } from "./Owner.tsx";
 import { Payments } from "./Payments.tsx";
 import { Shop } from "./Shop.tsx";
@@ -33,7 +33,7 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [refresh]);
   useEffect(() => {
-    document.title = page === "break" ? "Pay in 4: try to get charged twice" : `${PAGES.find(([id]) => id === page)![1]} | Pay in 4`;
+    document.title = page === "break" ? "Fourlight: try to get charged twice" : `${PAGES.find(([id]) => id === page)![1]} | Fourlight`;
   }, [page]);
 
   useEffect(() => {
@@ -51,9 +51,9 @@ export function App() {
   return (
     <div className={`app page-${page}`}>
       <header className="top">
-        <a className="brand" href="#shop" aria-label="Nightshift Lamps, a made-up shop">
-          <Lamp kind="mushroom" quarters={["on", "on", "on", "on"]} />
-          <span>Nightshift Lamps</span>
+        <a className="brand" href="#break">
+          <Sign />
+          <span>Fourlight</span>
         </a>
         <nav aria-label="Pages">
           {PAGES.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={page === id ? "page" : undefined}>{name}</a>)}

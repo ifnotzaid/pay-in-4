@@ -1,6 +1,6 @@
-# pay-in-4
+# Fourlight
 
-A small buy-now-pay-later shop with **fake money**. You can break the checkout on purpose (double-click, lose the connection, pay from two tabs, lose the bank's answer, crash the server) and see that it still charges once.
+**Four payments. Never five.** A small buy-now-pay-later product with **fake money**. You can break the checkout on purpose (double-click, lose the connection, pay from two tabs, lose the bank's answer, crash the server) and see that it still charges once.
 
 **Try it: https://pay-in-4.onrender.com** (free hosting: after a quiet period the first visit can take about a minute)
 
@@ -20,7 +20,7 @@ You need Docker.
 docker compose up --build      # http://localhost:3000
 ```
 
-There is no login and no card form. The shop, the shoppers and the bank are made up.
+There is no login and no card form. Fourlight is not a real company. The shop, the shoppers and the bank are made up.
 
 ## What to try
 

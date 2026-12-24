@@ -31,8 +31,12 @@ main:focus { outline: none; }
 .app { min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--side); }
 .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
-.brand .lamp { width: 2rem; }
-.brand span { font-weight: 800; font-stretch: 110%; }
+.sign { width: 2.1rem; fill: var(--red); }
+.page-break .sign { fill: var(--glow); }
+.brand span { font-size: 1.2rem; font-weight: 850; font-stretch: 118%; letter-spacing: -0.02em; }
+.with { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.7rem; font-size: 0.95rem; color: var(--soft); }
+.with .sign { width: 1.4rem; }
+.with b { font-family: var(--display); font-weight: 800; font-stretch: 115%; color: var(--ink); }
 .top nav { display: flex; gap: 0.25rem; }
 .top nav a { padding: 0.55rem 0.8rem; border-radius: 0.6rem; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .top nav a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
