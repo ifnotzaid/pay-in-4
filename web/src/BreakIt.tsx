@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, load, newId, wait, type Answer, type PlanView, type RunReport, type State } from "./api.ts";
 import { CODE } from "./links.ts";
 import { dollars, money } from "./format.ts";
@@ -52,7 +52,8 @@ async function testOrder(): Promise<{ plan: PlanView; installment: number }> {
   return { plan, installment: plan.installments.find((i) => i.status === "due")!.index };
 }
 
-export function BreakIt({ state, refresh }: { state: State; refresh: () => Promise<void> }) {
+// onDown tells the page to go dark while the server is down.
+export function BreakIt({ state, refresh, onDown }: { state: State; refresh: () => Promise<void>; onDown: (down: boolean) => void }) {
   const [current, setCurrent] = useState<Run | null>(null);
   const score = useRef<HTMLDivElement>(null);
   const busy = current !== null && !current.done;
@@ -138,6 +139,12 @@ export function BreakIt({ state, refresh }: { state: State; refresh: () => Promi
     : charges > 1 ? `Charged ${charges} times. That is a bug!`
     : current.report?.pending ? "Charged once. Still waiting for the bank to confirm." : "Charged once.";
   const lit = charges > 0;
+  // From the server's own report: the bank has the money, and the result is not saved yet.
+  const down = busy && current.way === "crash" && lit && current.report?.pending === true;
+  useEffect(() => {
+    onDown(down);
+    return () => onDown(false);
+  }, [down, onDown]);
   return (
     <div className="break">
       <section className="hero">

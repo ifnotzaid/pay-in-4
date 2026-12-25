@@ -17,7 +17,9 @@ export function App() {
   const [page, setPage] = useState(pageFromUrl);
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
-  const [dark, setDark] = useState(false);
+  const [lampOff, setLampOff] = useState(false);   // in the video
+  const [down, setDown] = useState(false);         // "Crash the server"
+  const dark = lampOff || down;
   const main = useRef<HTMLElement>(null);
 
   const refresh = useCallback(async () => setState(await load<State>("GET", "/demo/state")), []);
@@ -53,7 +55,7 @@ export function App() {
   }, []);
 
   return (
-    <div className={`app page-${page}${dark ? " dark" : ""}`}>
+    <div className={`app page-${page}${dark ? " dark" : ""}${down ? " down" : ""}`}>
       <header className="top">
         <a className="brand" href="#break">
           <Sign />
@@ -65,12 +67,12 @@ export function App() {
         <p className="fake">Demo with fake money. <a href={CODE}>See the code</a></p>
       </header>
 
-      {page === "break" && <Film onDark={setDark} />}
+      {page === "break" && <Film onDark={setLampOff} />}
 
       <main ref={main} tabIndex={-1}>
         {error && <p className="problem" role="alert">{error}</p>}
         {!state && !error && <p className="loading">Turning the lights on…</p>}
-        {state && page === "break" && <BreakIt state={state} refresh={refresh} />}
+        {state && page === "break" && <BreakIt state={state} refresh={refresh} onDown={setDown} />}
         {state && page === "shop" && <Shop state={state} refresh={refresh} />}
         {state && page === "payments" && <Payments state={state} refresh={refresh} />}
         {state && page === "owner" && <Owner state={state} />}
