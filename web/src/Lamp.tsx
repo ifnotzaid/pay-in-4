@@ -39,7 +39,7 @@ export function Lamp({ kind, quarters, title }: { kind: string; quarters: Quarte
       {body}
       <g clipPath={`url(#${id})`}>
         {quarters.map((q, i) => (
-          <rect key={i} className={`quarter ${q}`} x="0" width="200" y={top + height - band * (i + 1)} height={band - (i < 3 ? 2 : 0)} />
+          <rect key={i} className={`quarter ${q}`} x="0" width="200" y={top + height - band * (i + 1)} height={band - (i > 0 ? 2 : 0)} />
         ))}
       </g>
     </svg>
