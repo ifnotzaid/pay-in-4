@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call, load, newId, wait, type Answer, type PlanView, type RunReport, type State } from "./api.ts";
 import { CODE } from "./links.ts";
 import { dollars, money } from "./format.ts";
+import { calm } from "./motion.ts";
 import { Lamp } from "./Lamp.tsx";
 
 type Id = "double" | "tabs" | "drop" | "bank" | "crash";
@@ -68,8 +69,7 @@ export function BreakIt({ state, refresh, onDown }: { state: State; refresh: () 
     const show = () => setCurrent({ way, sent: [...sent], report, done, error });
     // On a phone the numbers sit below the buttons, often off the screen. Bring them up so the tap shows something.
     if (score.current && score.current.getBoundingClientRect().bottom > window.innerHeight - 100) {
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      score.current.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      score.current.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
     }
     show();
 
@@ -165,8 +165,8 @@ export function BreakIt({ state, refresh, onDown }: { state: State; refresh: () 
         <div ref={score} className={lit ? "score lit" : "score"}>
           <Lamp kind="mushroom" quarters={Array(4).fill(lit ? "on" : "off")} />
           <dl>
-            <div><dt>{current?.sent.length === 1 ? "request sent" : "requests sent"}</dt><dd>{current?.sent.length ?? 0}</dd></div>
-            <div className="charges"><dt>{charges === 1 ? "charge at the bank" : "charges at the bank"}</dt><dd>{charges}</dd></div>
+            <div><dt>{current?.sent.length === 1 ? "request sent" : "requests sent"}</dt><dd key={current?.sent.length} className={current?.sent.length ? "pop" : ""}>{current?.sent.length ?? 0}</dd></div>
+            <div className="charges"><dt>{charges === 1 ? "charge at the bank" : "charges at the bank"}</dt><dd key={charges} className={charges ? "land" : ""}>{charges}</dd></div>
           </dl>
         </div>
       </section>
@@ -222,11 +222,20 @@ export function BreakIt({ state, refresh, onDown }: { state: State; refresh: () 
 const ACTORS = { server: "Server", database: "PostgreSQL", bank: "Bank" };
 
 function Log({ report }: { report: RunReport | null }) {
+  // The report arrives in lumps. Show it line by line, so it can be followed.
+  const total = report?.steps.length ?? 0;
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown === total) return;
+    if (shown > total || calm()) return setShown(total);
+    const timer = setTimeout(() => setShown(shown + 1), 80);
+    return () => clearTimeout(timer);
+  }, [shown, total]);
   if (!report?.steps.length) return <p className="none">Waiting for the first request…</p>;
   const began = Date.parse(report.steps[0].at);
   return (
     <ol className="log">
-      {report.steps.map((s) => (
+      {report.steps.slice(0, shown).map((s) => (
         <li key={s.id} className={s.actor}>
           <time>{Date.parse(s.at) - began} ms</time>
           <b className={`who ${s.request === "job" ? "job" : s.request[0]}`}>{s.request === "job" ? "Retry job" : s.request}</b>

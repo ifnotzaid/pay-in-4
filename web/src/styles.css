@@ -76,6 +76,24 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .button { display: inline-block; padding: 0.75rem 1.25rem; border: 0; border-radius: 0.7rem; background: var(--red); color: #fff; font-weight: 650; text-decoration: none; }
 .button:hover:not(:disabled) { background: #932311; }
 
+/* small movements: a switch, a bulb, a calendar */
+button, .button { transition: scale 0.12s ease-out; }
+button:active:not(:disabled, [aria-disabled="true"]), .button:active { scale: 0.96; }
+.lamps button:active { scale: 0.985; }
+.brand:is(:hover, :focus-visible) .sign path { animation: light-up 0.3s ease-out backwards; }
+.brand:is(:hover, :focus-visible) .sign path:nth-child(2) { animation-delay: 0.1s; }
+.brand:is(:hover, :focus-visible) .sign path:nth-child(3) { animation-delay: 0.2s; }
+.brand:is(:hover, :focus-visible) .sign path:nth-child(4) { animation-delay: 0.3s; }
+.pop { transform-origin: left bottom; animation: pop 0.22s ease-out; }
+.land { transform-origin: left bottom; animation: land 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.flip { transform-origin: center top; animation: flip 0.4s ease-out; }
+.log li { animation: line-in 0.25s ease-out; }
+@keyframes light-up { from { opacity: 0.2; } }
+@keyframes pop { from { transform: scale(0.6); } 60% { transform: scale(1.1); } }
+@keyframes land { from { opacity: 0; transform: scale(1.7); } }
+@keyframes flip { from { opacity: 0; transform: perspective(24rem) rotateX(-90deg); } }
+@keyframes line-in { from { opacity: 0; transform: translateY(0.4rem); } }
+
 /* lamps */
 .lamp { display: block; width: 100%; height: auto; overflow: visible; }
 .metal { fill: var(--lamp-red); }
@@ -176,7 +194,10 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .lamps .kind, .lamps .split { color: var(--soft); }
 .lamps .price { font-weight: 650; margin-top: 0.4rem; }
 .lamps button:hover, .lamps button:focus-visible { background: var(--paper); }
-.lamps button:hover .quarter, .lamps button:focus-visible .quarter { fill: var(--glow); }
+.lamps button:hover .quarter, .lamps button:focus-visible .quarter { fill: var(--glow); transition-duration: 0.2s; }
+.lamps button:is(:hover, :focus-visible) .quarter:nth-child(2) { transition-delay: 0.11s; }
+.lamps button:is(:hover, :focus-visible) .quarter:nth-child(3) { transition-delay: 0.22s; }
+.lamps button:is(:hover, :focus-visible) .quarter:nth-child(4) { transition-delay: 0.33s; }
 .checkout { width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 2rem; border: 0; border-radius: 1.1rem; background: var(--paper); color: var(--ink); }
 .checkout[open] { display: grid; grid-template-columns: 2fr 3fr; gap: 2rem; align-items: center; }
 .checkout::backdrop { background: #0d2b25b8; }
@@ -193,7 +214,8 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 
 /* my payments */
 .order { display: grid; grid-template-columns: 9rem 1fr; gap: 1.75rem; padding: 1.5rem; background: var(--paper); border-radius: 1rem; margin-bottom: 1.25rem; }
-.order .lamp { align-self: start; }
+.order .lamp { align-self: start; transition: filter 0.6s ease 0.3s; }
+.order .lamp.full { filter: drop-shadow(0 0 16px #ffb700b0); }
 .schedule li.late { color: var(--red); font-weight: 600; }
 .schedule li.gone { color: var(--soft); }
 .schedule li.gone b { font-weight: 400; }

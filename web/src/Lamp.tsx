@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { calm } from "./motion.ts";
 
 export type Quarter = "off" | "on" | "late" | "gone";
 
@@ -33,11 +34,20 @@ export function Lamp({ kind, quarters, title }: { kind: string; quarters: Quarte
   const id = useId();
   const { shade, top, height, body } = SHAPES[kind] ?? SHAPES.mushroom;
   const band = height / 4;
+  const bands = useRef<SVGGElement>(null);
+  const before = useRef(quarters);
+  // A band that was just paid flickers once, like a bulb. Bands that were already lit when the page opened do not.
+  useEffect(() => {
+    const fresh = quarters.flatMap((q, i) => (q === "on" && before.current[i] !== "on" ? [i] : []));
+    before.current = quarters;
+    if (calm()) return;
+    fresh.forEach((i, n) => bands.current?.children[i].animate({ opacity: [0.2, 1, 0.35, 1, 1] }, { duration: 550, delay: n * 110, fill: "backwards" }));
+  });
   return (
-    <svg className="lamp" viewBox="0 0 200 224" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    <svg className={quarters.every((q) => q === "on") ? "lamp full" : "lamp"} viewBox="0 0 200 224" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       <clipPath id={id}>{shade}</clipPath>
       {body}
-      <g clipPath={`url(#${id})`}>
+      <g ref={bands} clipPath={`url(#${id})`}>
         {quarters.map((q, i) => (
           <rect key={i} className={`quarter ${q}`} x="0" width="200" y={top + height - band * (i + 1)} height={band - (i > 0 ? 2 : 0)} />
         ))}

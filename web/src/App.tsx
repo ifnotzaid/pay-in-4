@@ -6,6 +6,7 @@ import { BreakIt } from "./BreakIt.tsx";
 import { day, daysUntil } from "./format.ts";
 import { CODE } from "./links.ts";
 import { Film } from "./Film.tsx";
+import { calm } from "./motion.ts";
 import { Owner } from "./Owner.tsx";
 import { Payments } from "./Payments.tsx";
 import { Shop } from "./Shop.tsx";
@@ -18,7 +19,7 @@ const place = (page: Page) => PAGES.findIndex(([id]) => id === page);
 // Slide to the next page: to a tab on the right, the page comes in from the right.
 // Without support for this in the browser, or with less motion asked for, the page just changes.
 function slide(from: Page, to: Page, change: () => void) {
-  if (from === to || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  if (from === to || !document.startViewTransition || calm()) return change();
   document.documentElement.dataset.slide = place(to) > place(from) ? "forward" : "back";
   const move = document.startViewTransition(change);
   // During the slide the browser sends clicks to the document, not to the tab under the pointer. Pass them on.
@@ -139,6 +140,7 @@ const CARDS: [Card, string][] = [
 function TimeMachine({ state, setState }: { state: State; setState: (s: State) => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const opened = useRef(state.today);   // the date only flips when it changes
 
   const nextDue = state.plans.flatMap((p) => (p.state === "active" ? p.installments : []))
     .filter((i) => i.status === "due" && i.dueDate > state.today).map((i) => i.dueDate).sort()[0];
@@ -161,7 +163,7 @@ function TimeMachine({ state, setState }: { state: State; setState: (s: State) =
 
   return (
     <section className="time" aria-label="Time machine">
-      <div className="date">
+      <div key={state.today} className={state.today === opened.current ? "date" : "date flip"}>
         <strong>{day(state.today, true)}</strong>
         <span>{state.daysAhead ? `${state.daysAhead} day${state.daysAhead > 1 ? "s" : ""} ahead` : "Today (UTC)"}</span>
       </div>
