@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { load, type Card, type State } from "./api.ts";
 import { Sign } from "./Brand.tsx";
 import { BreakIt } from "./BreakIt.tsx";
@@ -12,6 +13,27 @@ import { Shop } from "./Shop.tsx";
 const PAGES = [["break", "Break it"], ["shop", "Shop"], ["payments", "My payments"], ["owner", "Shop owner"]] as const;
 type Page = (typeof PAGES)[number][0];
 const pageFromUrl = (): Page => PAGES.find(([id]) => `#${id}` === location.hash)?.[0] ?? "break";
+const place = (page: Page) => PAGES.findIndex(([id]) => id === page);
+
+// Slide to the next page: to a tab on the right, the page comes in from the right.
+// Without support for this in the browser, or with less motion asked for, the page just changes.
+function slide(from: Page, to: Page, change: () => void) {
+  if (from === to || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  document.documentElement.dataset.slide = place(to) > place(from) ? "forward" : "back";
+  const move = document.startViewTransition(change);
+  // During the slide the browser sends clicks to the document, not to the tab under the pointer. Pass them on.
+  const pass = (e: MouseEvent) => {
+    if (e.target !== document.documentElement) return;
+    for (const tab of document.querySelectorAll<HTMLElement>(".top nav a")) {
+      const box = tab.getBoundingClientRect();
+      if (e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom) tab.click();
+    }
+  };
+  document.addEventListener("click", pass);
+  void move.finished.finally(() => document.removeEventListener("click", pass));
+  // The next slide skips the rest of this one. That is not an error.
+  move.ready.catch(() => {});
+}
 
 export function App() {
   const [page, setPage] = useState(pageFromUrl);
@@ -45,10 +67,15 @@ export function App() {
   useEffect(() => {
     load<State>("POST", "/demo/visitor").then(setState, (err) =>
       setError(err instanceof TypeError ? "The demo server is not answering. Reload the page in a moment." : `${err.message}.`));
+    let shown = pageFromUrl();
     const onHash = () => {
-      setPage(pageFromUrl());
-      window.scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+      const next = pageFromUrl();
+      slide(shown, next, () => {
+        flushSync(() => setPage(next));
+        window.scrollTo(0, 0);
+        main.current?.focus({ preventScroll: true });
+      });
+      shown = next;
     };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
@@ -61,9 +88,7 @@ export function App() {
           <Sign />
           <span>Fourlight</span>
         </a>
-        <nav aria-label="Pages">
-          {PAGES.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={page === id ? "page" : undefined}>{name}</a>)}
-        </nav>
+        <Tabs page={page} />
         <p className="fake">Demo with fake money. <a href={CODE}>See the code</a></p>
       </header>
 
@@ -80,6 +105,30 @@ export function App() {
 
       {state && page !== "break" && <TimeMachine state={state} setState={setState} />}
     </div>
+  );
+}
+
+// One pill glides behind the names to the page that is open.
+function Tabs({ page }: { page: Page }) {
+  const nav = useRef<HTMLElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const put = () => {
+      const tab = nav.current!.querySelector<HTMLElement>("[aria-current]")!;
+      Object.assign(pill.current!.style, { width: `${tab.offsetWidth}px`, height: `${tab.offsetHeight}px`, translate: `${tab.offsetLeft}px ${tab.offsetTop}px` });
+    };
+    put();
+    // The names change size when the font arrives and when the window does.
+    const watcher = new ResizeObserver(put);
+    for (const el of nav.current!.children) if (el !== pill.current) watcher.observe(el);
+    watcher.observe(nav.current!);
+    return () => watcher.disconnect();
+  }, [page]);
+  return (
+    <nav ref={nav} aria-label="Pages">
+      <span ref={pill} className="pill" aria-hidden="true" />
+      {PAGES.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={page === id ? "page" : undefined}>{name}</a>)}
+    </nav>
   );
 }
 

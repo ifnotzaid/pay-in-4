@@ -6,6 +6,7 @@
   --glow: #ffd15c; --red: #b52d18; --lamp-red: #e2452b; --pink: #f4bcc6; --go: #17694c;
   --paid: #17805a; --owed: #c98a00; --refunded: #b8457a;
   --display: "Anybody Variable", "Arial Black", sans-serif;
+  --glide: cubic-bezier(0.3, 0.75, 0.2, 1);
   --side: max(clamp(1rem, 4vw, 3rem), calc((100% - 84rem) / 2 + 3rem));
   color: var(--ink); background: var(--wall);
   font: 1rem/1.5 "Instrument Sans Variable", system-ui, sans-serif;
@@ -39,10 +40,30 @@ main:focus { outline: none; }
 .with { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.7rem; font-size: 0.95rem; color: var(--soft); }
 .with .sign { width: 1.4rem; }
 .with b { font-family: var(--display); font-weight: 800; font-stretch: 115%; color: var(--ink); }
-.top nav { display: flex; gap: 0.25rem; }
-.top nav a { padding: 0.55rem 0.8rem; border-radius: 0.6rem; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.top nav { position: relative; isolation: isolate; display: flex; gap: 0.25rem; }
+.top nav a { padding: 0.55rem 0.8rem; border-radius: 0.6rem; text-decoration: none; font-weight: 600; white-space: nowrap; transition: color 0.3s ease; }
 .top nav a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.top nav a[aria-current] { background: var(--ink); color: var(--paper); }
+.top nav a[aria-current] { color: var(--paper); }
+.pill { position: absolute; z-index: -1; top: 0; left: 0; border-radius: 0.6rem; background: var(--ink); transition: translate 0.45s var(--glide), width 0.45s var(--glide), background-color 0.3s ease; }
+.top nav a[aria-current]:hover { background: none; }
+
+/* Changing pages: the page slides, the top bar and the time machine stay where they are. */
+.top { view-transition-name: top; }
+.time { view-transition-name: time; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; animation-timing-function: var(--glide); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+[data-slide="forward"]::view-transition-old(root) { animation-name: to-left; }
+[data-slide="forward"]::view-transition-new(root) { animation-name: from-right; }
+[data-slide="back"]::view-transition-old(root) { animation-name: to-right; }
+[data-slide="back"]::view-transition-new(root) { animation-name: from-left; }
+/* The new top bar is live, so its pill can be seen gliding. */
+::view-transition-old(top) { display: none; }
+::view-transition-new(top) { animation: none; mix-blend-mode: normal; }
+@keyframes to-left { to { transform: translateX(-100%); } }
+@keyframes to-right { to { transform: translateX(100%); } }
+@keyframes from-left { from { transform: translateX(-100%); } }
+@keyframes from-right { from { transform: translateX(100%); } }
 .fake { margin-left: auto; font-size: 0.9rem; }
 .fake a, .how a { display: inline-block; padding-block: 0.35rem; }
 main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem; width: 100%; max-width: 84rem; margin: 0 auto; }
@@ -72,7 +93,8 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 .page-break.dark { --night: #000; }
 .page-break .quarter { fill: #2c5147; }
 .page-break .quarter.on { fill: var(--glow); }
-.page-break .top nav a[aria-current] { background: var(--glow); color: var(--night); }
+.page-break .top nav a[aria-current] { color: var(--night); }
+.page-break .pill { background: var(--glow); }
 .hero { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem clamp(1.5rem, 5vw, 5rem); align-items: center; }
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.75rem; }
 .way { text-align: left; padding: 0.9rem 1.1rem; border-radius: 0.8rem; border: 2px solid var(--glow); background: transparent; }
