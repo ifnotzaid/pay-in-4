@@ -17,6 +17,7 @@ export function App() {
   const [page, setPage] = useState(pageFromUrl);
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
+  const [dark, setDark] = useState(false);
   const main = useRef<HTMLElement>(null);
 
   const refresh = useCallback(async () => setState(await load<State>("GET", "/demo/state")), []);
@@ -36,6 +37,9 @@ export function App() {
     document.title = page === "break" ? "Fourlight: try to get charged twice" : `${PAGES.find(([id]) => id === page)![1]} | Fourlight`;
   }, [page]);
 
+  // The bar around the page on phones.
+  useEffect(() => { document.querySelector("meta[name=theme-color]")?.setAttribute("content", dark ? "#000000" : "#0d2b25"); }, [dark]);
+
   useEffect(() => {
     load<State>("POST", "/demo/visitor").then(setState, (err) =>
       setError(err instanceof TypeError ? "The demo server is not answering. Reload the page in a moment." : `${err.message}.`));
@@ -49,7 +53,7 @@ export function App() {
   }, []);
 
   return (
-    <div className={`app page-${page}`}>
+    <div className={`app page-${page}${dark ? " dark" : ""}`}>
       <header className="top">
         <a className="brand" href="#break">
           <Sign />
@@ -61,7 +65,7 @@ export function App() {
         <p className="fake">Demo with fake money. <a href={CODE}>See the code</a></p>
       </header>
 
-      {page === "break" && <Film />}
+      {page === "break" && <Film onDark={setDark} />}
 
       <main ref={main} tabIndex={-1}>
         {error && <p className="problem" role="alert">{error}</p>}

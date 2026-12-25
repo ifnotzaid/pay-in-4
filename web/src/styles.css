@@ -1,3 +1,5 @@
+/* Registered as a color, so everything that uses it can fade together. */
+@property --night { syntax: "<color>"; inherits: true; initial-value: #0d2b25; }
 :root {
   --night: #0d2b25; --night-2: #143b33; --night-line: #2f5a50; --night-text: #dcebdc; --night-soft: #a3c2b3;
   --wall: #dfe9d3; --paper: #f6f9f0; --ink: #12352d; --soft: #4a665b; --line: #b9cbb0;
@@ -65,6 +67,9 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 /* break it: the night side */
 .page-break main { padding-top: 1rem; }
 .page-break { background: var(--night); color: var(--night-text); --focus: var(--glow); --red: #ff9a86; --go: #9fe0b8; }
+/* the lamp in the video is off */
+.page-break { transition: --night 0.15s linear; }
+.page-break.dark { --night: #000; }
 .page-break .quarter { fill: #2c5147; }
 .page-break .quarter.on { fill: var(--glow); }
 .page-break .top nav a[aria-current] { background: var(--glow); color: var(--night); }
@@ -102,7 +107,7 @@ main { flex: 1; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 3rem
 }
 .film:hover .screen::after, .film:has(:focus-visible) .screen::after, .loud .screen::after { opacity: 0; }
 .film-buttons { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.5rem; }
-.film-buttons button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--night-line); border-radius: 0.7rem; background: #0d2b25e6; color: var(--night-text); font-weight: 600; }
+.film-buttons button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--night-line); border-radius: 0.7rem; background: color-mix(in srgb, var(--night) 90%, transparent); color: var(--night-text); font-weight: 600; }
 .film-buttons button:last-child { padding-right: 1rem; }
 .film-buttons button:hover { background: var(--glow); border-color: var(--glow); color: var(--night); }
 .film-buttons svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }

@@ -6,10 +6,18 @@ import still from "./film.jpg";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
   || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-export function Film() {
+// When the lamp in the video is off, in seconds. If film.mp4 changes, these change too.
+const lampIsOff = (t: number, before: boolean) => {
+  if (t < 0.35) return before;   // the first moment is dark too: stay dark after a repeat, do not flash on the first play
+  return (t >= 15.99 && t < 19.99) || t >= 35.1;
+};
+
+// onDark tells the page to turn its own lights off and on together with the lamp.
+export function Film({ onDark }: { onDark: (dark: boolean) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const wanted = useRef(!calm());
   const heard = useRef(false);
+  const off = useRef(false);   // the lamp in the video is off
   const [poster, setPoster] = useState(!wanted.current);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -21,12 +29,25 @@ export function Film() {
   useEffect(() => {
     const el = video.current!;
     let seen = false;
-    const update = () => { if (seen && !document.hidden) { if (wanted.current) play(); } else el.pause(); };
+    const update = () => { if (seen && !document.hidden) { if (wanted.current) play(); } else el.pause(); if (!seen) onDark(off.current = false); };
     const watcher = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; update(); }, { threshold: 0.35 });
     watcher.observe(el);
     document.addEventListener("visibilitychange", update);
     return () => { watcher.disconnect(); document.removeEventListener("visibilitychange", update); };
   }, []);
+
+  // Follow the picture frame by frame. Paused in the dark, the page stays dark like the picture.
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const look = () => {
+      onDark(off.current = lampIsOff(video.current!.currentTime, off.current));
+      frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  }, [playing, onDark]);
+  useEffect(() => () => onDark(false), [onDark]);
 
   const toggle = () => {
     wanted.current = !playing;
