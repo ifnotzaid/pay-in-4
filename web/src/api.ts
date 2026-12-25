@@ -30,6 +30,12 @@ export async function call(method: "GET" | "POST", path: string, body?: unknown,
   if (extra.label) headers["x-demo-request"] = extra.label;
   if (extra.crash) headers["x-demo-crash"] = "yes";
   const res = await fetch(path, { method, headers, signal: extra.signal, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
+  // The host in front of the server answers for it when it is down, with a large error page.
+  // That is not an answer from us. Waiting for the page to download would only delay the retry.
+  if ([502, 503, 504].includes(res.status)) {
+    void res.body?.cancel();
+    throw new Error("The server did not answer. Please try again.");
+  }
   return { status: res.status, repeated: res.headers.get("idempotent-replay") === "true", body: await res.json() };
 }
 
